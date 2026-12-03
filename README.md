@@ -106,3 +106,32 @@ $ mvn test -Dtest=ExplorerTest 2>&1 | tee results/checker-bug.txt
 **Хамгийн богино сөрөг жишээ (2 алхам):** `new GumballMachine(1)` → `insertCoin()` → `turnCrank()`. Үр дүн: `state = SOLD_OUT`, `gumballs = 0`, гэхдээ `hasCoin = true` → **I3 (hasCoin ⇔ READY) зөрчигдсөн**. Сүүлчийн бохийг гаргахад машин SOLD_OUT болсон ч зоосыг "идээгүй" — зоос машин дотор үлдсэн мэт харагдана.
 
 **Яагаад Хэсэг B-гийн тестүүд алдсан бэ?** Яг энэ шилжилтийг (№8 `READY --turnCrank [gumballs == 1]--> SOLD_OUT`) `ready_turnCrank_lastGumball_toSoldOut` тест гүйцэтгэсэн ч зөвхөн очих төлөв, буцаах утга, `gumballs`, `dispensed`-ийг шалгасан, `hasCoin`-ийг шалгаагүй. Өөрөөр хэлбэл шилжилтийн хамралт 100% байсан ч assert нь хангалтгүй байсан тул алдаа "харагдаагүй". Checker харин дараалал бүрийн дараа инвариантыг БҮХЭЛД нь шалгадаг тул ямар assert бичихээ "мартах" боломжгүй — тиймээс 2 алхамд л барьсан.
+
+---
+
+## Хэсэг D: Алдааг засах ба дахин баталгаажуулах
+
+### D1 — Регресс тест (засварын өмнө УЛААН)
+
+Сөрөг жишээг засахаасаа өмнө `GumballMachineTest`-д энгийн JUnit тест болгон нэмсэн:
+
+```java
+@Test
+void regression_lastGumball_coinConsumed() {
+    GumballMachine m = new GumballMachine(1);
+    m.insertCoin();
+    m.turnCrank();
+    assertEquals(State.SOLD_OUT, m.getState());
+    assertEquals(0, m.getGumballs());
+    assertFalse(m.hasCoin(), "SOLD_OUT болсон ч зоос машинд үлдсэн (I3: hasCoin <=> READY)");
+}
+```
+
+```
+$ mvn test -Dtest=GumballMachineTest 2>&1 | tee results/mvn-test-regression-red.txt
+[ERROR]   GumballMachineTest.regression_lastGumball_coinConsumed:191 SOLD_OUT болсон ч зоос машинд үлдсэн (I3: hasCoin <=> READY) ==> expected: <false> but was: <true>
+[ERROR] Tests run: 17, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+```
+
+Регресс тест УЛААН — алдаа бодитоор байгааг баталлаа (17 тестээс 1 унасан).
