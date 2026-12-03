@@ -50,3 +50,38 @@ stateDiagram-v2
 ```
 
 `refill(n)` [n <= 0] нь аль ч төлөвт `false` буцааж юу ч өөрчлөхгүй — диаграмыг бөөгнүүлэхгүйн тулд шилжилтийн хүснэгтэд нэг мөрөөр тэмдэглэнэ.
+
+---
+
+## Хэсэг B: Шилжилтийн 100% хамралттай тестүүд
+
+Шилжилт бүрд нэг тест — `src/test/java/mn/edu/must/sqat/GumballMachineTest.java`. Тест бүр тухайн төлөвт хүргэх богино бэлтгэл (`idle()`, `ready()`, `soldOut()` туслах метод) хийгээд event-ээ дуудаж очих төлөв, буцаах утга, үлдэгдэл/dispensed-ийг шалгана.
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн нэр |
+|---|---|---|---|---|---|
+| S1 | [*] | new GumballMachine(n) | n > 0 | IDLE | `start_positiveGumballs_toIdle` |
+| S2 | [*] | new GumballMachine(n) | n == 0 | SOLD_OUT | `start_zeroGumballs_toSoldOut` |
+| 1 | IDLE | insertCoin | — | READY | `idle_insertCoin_toReady` |
+| 2 | IDLE | ejectCoin | — | IDLE (false) | `idle_ejectCoin_ignored` |
+| 3 | IDLE | turnCrank | — | IDLE (false) | `idle_turnCrank_ignored` |
+| 4 | IDLE | refill(n) | n > 0 | IDLE | `idle_refill_staysIdle` |
+| 5 | READY | insertCoin | — | READY (false) | `ready_insertCoin_extraCoinReturned` |
+| 6 | READY | ejectCoin | — | IDLE | `ready_ejectCoin_toIdle` |
+| 7 | READY | turnCrank | gumballs > 1 | IDLE | `ready_turnCrank_manyGumballs_toIdle` |
+| 8 | READY | turnCrank | gumballs == 1 | SOLD_OUT | `ready_turnCrank_lastGumball_toSoldOut` |
+| 9 | READY | refill(n) | n > 0 | READY | `ready_refill_staysReady` |
+| 10 | SOLD_OUT | insertCoin | — | SOLD_OUT (false) | `soldOut_insertCoin_returned` |
+| 11 | SOLD_OUT | ejectCoin | — | SOLD_OUT (false) | `soldOut_ejectCoin_ignored` |
+| 12 | SOLD_OUT | turnCrank | — | SOLD_OUT (false) | `soldOut_turnCrank_ignored` |
+| 13 | SOLD_OUT | refill(n) | n > 0 | IDLE | `soldOut_refill_toIdle` |
+| — | дурын | refill(n) | n <= 0 | өөрчлөлтгүй (false) | `any_refillNonPositive_ignored` |
+
+```
+$ mvn clean test 2>&1 | tee results/mvn-test-B.txt
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+`results/mvn-test-B.txt`: **Tests run: 16, Failures: 0** (2 эхлэл + 13 шилжилт + 1 `refill(n<=0)`), бүгд ногоон.
+
+**Юу баталсан, юу баталж чадахгүй вэ?** Эдгээр тест нь загварын 13 шилжилт бүрийг дор хаяж нэг удаа гүйцэтгэж, тухайн нэг алхамын дараах төлөв, буцаах утга, бохины тоо спецификацитай таарч байгааг баталж байна. Гэхдээ тест бүр зөвхөн нэг шилжилтийг, нэг бэлтгэлийн нөхцөлөөс, зөвхөн бидний сонгосон assert-ээр шалгадаг — шилжилтийн дараа I1–I3 инвариант бүхэлдээ хадгалагдаж байгааг (жишээ нь `turnCrank`-ын дараа `hasCoin` зөв болсон эсэхийг) шалгаагүй. Мөн шилжилтүүдийг дараалуулан хийхэд (жишээ нь машин дуусаад дахин дүүргэгдсэний дараа) гарах төлөвийн хослолуудыг огт хамраагүй тул "шилжилтийн 100% хамралт" нь "алдаагүй" гэсэн үг биш.
